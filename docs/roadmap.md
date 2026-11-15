@@ -202,3 +202,9 @@
 - [x] Flexible Sign-In by Name/Nickname/Phone/Email, Self-Service PIN Reset (`POST /api/reset-pin`), and Referee 1-Tap PIN Reset & Unlock (`POST /api/admin/reset-pin`).
 - [x] Prominent Single vs. Multi-Slip / Batch Scanner UI across `/submit` and `/admin` with per-slip quadrant cropping and R2 upload.
 - [x] Scan-time default (`America/Detroit` / local `HH:MM` or latest time on the slip's authoritative date) when `Time:` is blank on physical slips, plus future-date OCR clamping and instant Wall of Slips (`/docket`) confirmation banner.
+
+## Phase 27: Collapsed-by-Default Summarized Leaderboard & Expandable Slips / Stats (Completed — v1.6.35)
+- [x] Collapsed-by-default homepage Ring of Honor leaderboard cards providing a compact, clean overview of standings and points.
+- [x] 1-tap expandable card controls (`Show X Slips & Foul Details ▾` / `Hide Slips & Extra Stats ▴`) and clickable header cards revealing itemized Michigan sports penalty badges, handwritten quotes, and physical slip photo evidence strips.
+- [x] Master `Expand All Slips (N)` / `Collapse All Slips (N)` toggle button in the `INDIVIDUAL LEADERBOARD` header with live view indicator.
+

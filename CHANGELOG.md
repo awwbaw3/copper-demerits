@@ -2,6 +2,20 @@
 
 All notable changes to the **Copper Athletic Club — Ring of Honor** web application are documented in this file.
 
+## [1.6.35] - 2026-11-14
+
+### Added & Enhanced — Collapsed-by-Default Summarized Leaderboard & Expandable Slips / Stats
+- **Collapsed-by-Default Summarized Standings (`src/pages/LeaderboardPage.tsx`)**:
+  - Implemented summarized patron cards on the homepage Ring of Honor leaderboard that default to a compact, scannable format, reducing individual card height by over 60% and enabling patrons to quickly review all rankings and scores without scrolling through dozens of physical receipts.
+  - Summarized cards feature sports podium badges (`👑 #1 LEADER`, `🥈 #2 PODIUM`, etc.), patron display name, lore tagline, big glowing demerit digit counter, Copper Moscow Mule Mug meter, and quick summary badges (`X SLIPS`, `Y FOUL TYPES`).
+- **Expandable Infraction Slips & Evidence Strips (`src/pages/LeaderboardPage.tsx`)**:
+  - Added interactive per-card toggles (`Show X Slips & Foul Details ▾` / `Hide Slips & Extra Stats ▴`) that reveal all itemized Michigan sports penalty badges with handwritten citation quotes, points breakdown, and physical slip photo thumbnails with 1-tap modal zoom inspection.
+  - Tapping anywhere on the top summary area of a patron card smoothly toggles expansion while strictly maintaining `e.stopPropagation()` on profile claiming and sign-in actions.
+- **Master Expand All / Collapse All Control (`src/pages/LeaderboardPage.tsx`)**:
+  - Added a master toggle button in the `INDIVIDUAL LEADERBOARD` header (`Expand All Slips (N)` vs. `Collapse All Slips (N)`) with live view status indicators (`Summarized View (Default)` vs. `X of Y Cards Expanded`).
+- **Version Bump & User Documentation (`package.json`, `src/App.tsx`, `src/pages/AboutPage.tsx`, `cloudflare/worker.js`)**:
+  - Updated all project descriptors and public version badges to `v1.6.35`.
+
 ## [1.6.34] - 2026-11-02
 
 ### Fixed & Enhanced — Isolated 1-Page Physical Tabletop Placard & Backbar Tent Card Print Layout

@@ -2,6 +2,22 @@
 
 Chronological log of architectural decisions, database migrations, and infrastructure deployments.
 
+## 2026-11-14 — v1.6.35 Collapsed-by-Default Summarized Leaderboard & Expandable Slips / Stats
+- **Collapsed-by-Default Summarized Standings (`src/pages/LeaderboardPage.tsx`)**:
+  - Implemented user request: *"make the homepage so that all of the leaderboard is collapsed by default, and then you can expand it to show all the slips and extra stats and stuff. That way it makes the leaderboard more summarized."*
+  - Refactored `src/pages/LeaderboardPage.tsx` so all patron cards default to a summarized format (`expandedPatrons` state initialized to `{}`).
+  - Summarized cards present a compact sports profile (~210px height): sports podium rank badge, patron display name, lore tagline, big glowing demerit count digit box, visual Copper Mule Mug counter, and quick summary metrics (`X SLIPS`, `Y FOUL TYPES`).
+- **Expandable Physical Slips, Foul Badges & Evidence Strips (`src/pages/LeaderboardPage.tsx`)**:
+  - Added interactive per-card toggles (`Show X Slips & Foul Details ▾` / `Hide Slips & Extra Stats ▴`) and made the top summary area clickable to toggle expansion without interfering with profile claim or sign-in buttons (`e.stopPropagation()`).
+  - Expanding reveals itemized Michigan sports penalty badges (`allItems`) with handwritten infraction quotes and points breakdown, physical slip photo thumbnails with timestamp tags, and the `Inspect Slip` modal viewer.
+  - Added a quick-action `Collapse Slips & Stats ▴` button at the bottom of the expanded section.
+- **Master Expand All / Collapse All Control (`src/pages/LeaderboardPage.tsx`)**:
+  - Built a 1-tap master toggle button in the `INDIVIDUAL LEADERBOARD` header (`Expand All Slips (N)` vs. `Collapse All Slips (N)`) with live status indicators (`Summarized View (Default)` vs. `X of Y Cards Expanded`).
+- **Version Bump & User Documentation (`package.json`, `src/App.tsx`, `src/pages/AboutPage.tsx`, `cloudflare/worker.js`, `CHANGELOG.md`, `task.md`)**:
+  - Updated application version to `v1.6.35` across all project descriptors and public UI surfaces.
+
+---
+
 ## 2026-11-02 — v1.6.34 Isolated 1-Page Physical Tabletop Placard & Backbar Tent Card Print Layout
 - **Placard Print Isolation & 1-Page Formatting (`src/pages/SharePage.tsx`, `src/index.css`, `src/App.tsx`, `src/components/Navbar.tsx`)**:
   - Investigated issue: *"When we click Print Tablettop Placard / Backbar Card, it should only show a one-page printable version of this placard. Instead it appears to print the whole website."*

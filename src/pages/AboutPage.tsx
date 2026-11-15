@@ -33,9 +33,22 @@ interface ChangelogEntry {
 
 const USER_CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.6.35',
+    date: 'November 14, 2026',
+    badge: 'LATEST RELEASE',
+    title: 'Collapsed-by-Default Summarized Leaderboard & Expandable Slips / Stats',
+    summary:
+      'Summarized the homepage Ring of Honor leaderboard cards by default so patrons can quickly scan the entire standings at a glance, with intuitive per-card and master Expand/Collapse controls to reveal all physical slips, itemized foul badges, and extra stats.',
+    highlights: [
+      'Summarized by Default: All patron cards now load in a streamlined, compact summarized format displaying their sport podium rank, name, lore tagline, total demerits, and visual Copper Mule Mug counter.',
+      'Expandable Slips & Foul Details: Each card features a dedicated 1-tap toggle revealing all itemized Michigan sports penalty badges with handwritten quotes, point tallies, and physical slip photo evidence.',
+      'Master Expand All / Collapse All: Added a 1-tap master toggle in the leaderboard header allowing users to immediately expand every patron card or collapse back to the summarized view.',
+      'Interactive Header Tap: Tapping anywhere on a patron card’s header or summary row smoothly expands and collapses its citation details without conflicting with profile claiming.',
+    ],
+  },
+  {
     version: 'v1.6.34',
     date: 'November 2, 2026',
-    badge: 'LATEST RELEASE',
     title: 'Isolated 1-Page Physical Tabletop Placard & Backbar Tent Card Print Layout',
     summary:
       'Fixed print functionality so printing the Tabletop Placard (/share) strictly outputs a high-contrast 1-page table tent card rather than printing the website headers, tickers, navigation, and footers.',
