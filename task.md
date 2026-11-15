@@ -1,6 +1,16 @@
 # Task Tracker — Copper Demerits (`copperdemerits.com`)
 
-## Active Sprint — v1.6.34 (Isolated 1-Page Physical Tabletop Placard & Backbar Tent Card Print Layout)
+## Active Sprint — v1.6.35 (Collapsed-by-Default Summarized Leaderboard & Expandable Slips / Stats)
+- [x] Refactor `src/pages/LeaderboardPage.tsx` so all patron cards default to collapsed state (`expandedPatrons` state)
+- [x] Build summarized card layout displaying sports podium rank, patron name, tagline, glowing demerit count, Copper Mule Mug meter, and quick summary metrics
+- [x] Add interactive per-card expand/collapse toggles (`Show X Slips & Foul Details ▾` / `Hide Slips & Extra Stats ▴`)
+- [x] Make top summary card header clickable to expand/collapse while stopping propagation on claim profile and sign-in buttons
+- [x] Add master `Expand All Slips (N)` / `Collapse All Slips (N)` toggle button in the `INDIVIDUAL LEADERBOARD` header
+- [x] Display view mode status indicator (`Summarized View (Default)` vs. `X of Y Cards Expanded`)
+- [x] Bump project version to `v1.6.35` across `package.json`, `src/App.tsx`, `src/pages/AboutPage.tsx`, `cloudflare/worker.js`, and update documentation
+- [x] Pass `npm run lint` and `npm run build`
+
+### v1.6.34 (Isolated 1-Page Physical Tabletop Placard & Backbar Tent Card Print Layout)
 - [x] Add global `@media print` rules in `src/index.css` hiding `header`, `nav`, `footer`, `aside`, and `.print:hidden`
 - [x] Add `@page { size: portrait; margin: 0.4in; }` and page-break isolation for `#printable-qr-sign`
 - [x] Add explicit `print:hidden` on `src/components/Navbar.tsx` (`<header>` and mobile bottom `<nav>`) and `src/App.tsx` (`<footer>`)

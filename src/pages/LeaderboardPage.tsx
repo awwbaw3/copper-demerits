@@ -11,6 +11,8 @@ import {
   QrCode,
   Sparkles,
   KeyRound,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { useDemerits } from '../context/DemeritsContext';
 import {
@@ -62,6 +64,41 @@ export const LeaderboardPage: React.FC = () => {
 
   const totalPeriodPoints = periodSlips.reduce((sum, s) => sum + s.demerit_count, 0);
   const activeRankings = patronStandings.filter((p) => p.totalDemerits > 0 || !selectedDemeritType);
+
+  // Collapsed by default: all patron cards start collapsed for a clean summary view
+  const [expandedPatrons, setExpandedPatrons] = useState<Record<string, boolean>>({});
+
+  const getPatronKey = (patron: (typeof patronStandings)[0]) =>
+    patron.memberId || patron.displayName;
+
+  const isPatronExpanded = (patron: (typeof patronStandings)[0]) =>
+    Boolean(expandedPatrons[getPatronKey(patron)]);
+
+  const togglePatronExpanded = (patron: (typeof patronStandings)[0]) => {
+    const key = getPatronKey(patron);
+    setExpandedPatrons((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
+  const allExpanded =
+    activeRankings.length > 0 &&
+    activeRankings.every((p) => isPatronExpanded(p));
+
+  const expandedCount = activeRankings.filter((p) => isPatronExpanded(p)).length;
+
+  const handleToggleAll = () => {
+    if (allExpanded) {
+      setExpandedPatrons({});
+    } else {
+      const next: Record<string, boolean> = {};
+      for (const p of activeRankings) {
+        next[getPatronKey(p)] = true;
+      }
+      setExpandedPatrons(next);
+    }
+  };
 
   const periodOptions: { key: PeriodMode; label: string }[] = [
     { key: 'all-time', label: 'All-Time' },
@@ -385,20 +422,60 @@ export const LeaderboardPage: React.FC = () => {
         </section>
       )}
 
-      {/* 2. INDIVIDUAL LEADERBOARD — SHOWCASED AT THE TOP */}
+      {/* 2. INDIVIDUAL LEADERBOARD — SHOWCASED AT THE TOP (COLLAPSED BY DEFAULT FOR SUMMARY) */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Trophy className="h-6 w-6 text-[#DFC15E]" />
             <h2 className="font-display-tall text-3xl sm:text-4xl uppercase tracking-wider text-[#F5F2EB]">
               INDIVIDUAL <span className="text-[#B87333]">LEADERBOARD</span>
             </h2>
-            <span className="hidden sm:inline-block rounded-full bg-[#B87333]/20 border border-[#B87333]/40 px-2.5 py-0.5 font-mono-docket text-[10px] font-bold uppercase text-[#DFC15E]">
+            <span className="rounded-full bg-[#B87333]/20 border border-[#B87333]/40 px-2.5 py-0.5 font-mono-docket text-[10px] font-bold uppercase text-[#DFC15E]">
               RING OF HONOR
             </span>
           </div>
-          <span className="text-xs font-mono-docket uppercase text-[#9E8F82]">
-            Tap any slip or badge to inspect photo
+
+          {/* Master Expand / Collapse Toggle Button */}
+          {activeRankings.length > 0 && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleAll}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#B87333]/60 bg-[#B87333]/20 hover:bg-[#B87333]/35 px-3.5 py-2 min-h-[44px] text-xs font-sans font-bold uppercase tracking-wider text-[#DFC15E] hover:text-white transition touch-manipulation active:scale-95 cursor-pointer shadow-sm"
+                title={allExpanded ? 'Collapse all patron cards to summarized view' : 'Expand all patron cards to show slips and stats'}
+              >
+                {allExpanded ? (
+                  <>
+                    <ChevronUp className="h-4 w-4 text-[#DFC15E]" />
+                    <span>Collapse All Slips ({activeRankings.length})</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-4 w-4 text-[#DFC15E]" />
+                    <span>Expand All Slips ({activeRankings.length})</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* View Indicator & Explanatory Subheader */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-docket text-[#9E8F82] pb-1 border-b border-white/5">
+          <div className="flex items-center gap-2">
+            <span
+              className={`inline-block h-2 w-2 rounded-full ${
+                expandedCount > 0 ? 'bg-[#DFC15E] animate-pulse' : 'bg-[#B87333]'
+              }`}
+            />
+            <span>
+              {expandedCount === 0
+                ? 'Summarized View (Default)'
+                : `${expandedCount} of ${activeRankings.length} Cards Expanded`}
+            </span>
+          </div>
+          <span>
+            Tap any card or expand button below to reveal slips &amp; foul details
           </span>
         </div>
 
@@ -407,13 +484,15 @@ export const LeaderboardPage: React.FC = () => {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-72 rounded-3xl border border-white/10 bg-[#1A1614] animate-pulse"
+                className="h-56 rounded-3xl border border-white/10 bg-[#1A1614] animate-pulse"
               />
             ))}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {activeRankings.map((patron) => {
+              const patronKey = getPatronKey(patron);
+              const isExpanded = isPatronExpanded(patron);
               const memberRecord = members.find((m) => m.id === patron.memberId);
               const theme = getPlayerCardTheme(patron, activeRankings, memberRecord);
               const allItems = patron.slips.flatMap((s) =>
@@ -425,147 +504,237 @@ export const LeaderboardPage: React.FC = () => {
 
               return (
                 <div
-                  key={patron.memberId}
-                  className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 bg-gradient-to-b ${theme.cardBg} ${theme.border} p-5 transition-all duration-300 hover:-translate-y-1.5`}
+                  key={patronKey}
+                  className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 bg-gradient-to-b ${theme.cardBg} ${theme.border} p-5 transition-all duration-300 hover:-translate-y-1 shadow-lg`}
                 >
-                  {/* Top Rank Ribbon + Big Score */}
+                  {/* Top Rank Ribbon + Big Score (Clickable to toggle expand) */}
                   <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={`inline-block rounded-lg px-2.5 py-0.5 font-athletic text-xs font-black uppercase tracking-wider ${theme.badgeBg}`}
-                          >
-                            {theme.rankIcon}
+                    <div
+                      className="cursor-pointer"
+                      onClick={() => {
+                        if (patron.slipCount > 0) {
+                          togglePatronExpanded(patron);
+                        }
+                      }}
+                      title={
+                        patron.slipCount > 0
+                          ? isExpanded
+                            ? 'Click to collapse slips'
+                            : 'Click to expand slips & foul details'
+                          : undefined
+                      }
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`inline-block rounded-lg px-2.5 py-0.5 font-athletic text-xs font-black uppercase tracking-wider ${theme.badgeBg}`}
+                            >
+                              {theme.rankIcon}
+                            </span>
+                            {(() => {
+                              const isMe = currentMember?.id === patron.memberId;
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (isMe) {
+                                      openProfileModal({ mode: 'my-locker' });
+                                    } else if (memberRecord?.is_claimed) {
+                                      openProfileModal({
+                                        mode: 'login',
+                                        memberId: patron.memberId || undefined,
+                                      });
+                                    } else {
+                                      openProfileModal({
+                                        mode: 'claim',
+                                        memberId: patron.memberId || undefined,
+                                      });
+                                    }
+                                  }}
+                                  className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 min-h-[40px] font-sans text-xs font-bold uppercase transition cursor-pointer touch-manipulation active:scale-95 ${
+                                    isMe
+                                      ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                                      : memberRecord?.is_claimed
+                                      ? 'border-white/20 bg-black/50 text-[#D6C7B8] hover:border-[#B87333]'
+                                      : 'border-[#DFC15E]/60 bg-[#DFC15E]/15 text-[#DFC15E] hover:bg-[#DFC15E] hover:text-[#121212]'
+                                  }`}
+                                >
+                                  {isMe
+                                    ? '✓ YOUR CARD'
+                                    : memberRecord?.is_claimed
+                                    ? '🔒 SIGN IN'
+                                    : '⚡ CLAIM PROFILE'}
+                                </button>
+                              );
+                            })()}
+                          </div>
+                          <h3 className="mt-2 font-display-tall text-4xl sm:text-5xl font-black uppercase tracking-wider text-[#F5F2EB] leading-none">
+                            {patron.displayName}
+                          </h3>
+                          <p className="font-mono-docket text-xs font-bold text-[#DFC15E] mt-0.5">
+                            {memberRecordTagline(members, patron.memberId, theme.nickname)}
+                          </p>
+                        </div>
+
+                        {/* Jumbotron Digit Box */}
+                        <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-[#B87333]/60 bg-[#0D0B0A]/90 px-4 py-2.5 shadow-inner shrink-0">
+                          <span className="font-display-tall text-5xl font-black leading-none text-[#E8B888]">
+                            {patron.totalDemerits}
                           </span>
-                          {(() => {
-                            const isMe = currentMember?.id === patron.memberId;
+                          <span className="text-[9px] font-mono-docket uppercase tracking-widest text-[#D6C7B8]">
+                            DEMERITS
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Visual Copper Moscow Mule Mug Counter & Summary Stats */}
+                      <div className="mt-4 flex items-center justify-between rounded-2xl border border-white/10 bg-black/40 px-3.5 py-2.5">
+                        <CopperMugMeter points={patron.totalDemerits} maxPoints={4} />
+                        <div className="text-right font-mono-docket text-[10px] text-[#D6C7B8]">
+                          <div>
+                            {patron.slipCount} SLIP{patron.slipCount === 1 ? '' : 'S'}
+                          </div>
+                          <div className="text-[#E8B888] font-bold">
+                            {patron.offenseCount} FOUL TYPES
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Expand / Collapse Button */}
+                    <button
+                      type="button"
+                      onClick={() => togglePatronExpanded(patron)}
+                      aria-expanded={isExpanded}
+                      className={`mt-3.5 w-full flex items-center justify-between rounded-xl border px-3.5 py-2.5 min-h-[44px] font-sans text-xs font-bold uppercase tracking-wider transition-all duration-200 touch-manipulation cursor-pointer active:scale-98 ${
+                        isExpanded
+                          ? 'border-[#DFC15E]/60 bg-[#DFC15E]/15 text-[#DFC15E] hover:bg-[#DFC15E]/25'
+                          : 'border-[#B87333]/50 bg-[#B87333]/15 text-[#E8B888] hover:bg-[#B87333]/30 hover:text-white'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Eye className="h-4 w-4 text-[#DFC15E]" />
+                        <span>
+                          {isExpanded
+                            ? 'Hide Slips & Extra Stats'
+                            : patron.slipCount > 0
+                            ? `Show ${patron.slipCount} Slip${
+                                patron.slipCount === 1 ? '' : 's'
+                              } & Foul Details`
+                            : 'Clean Sheet — No Slips'}
+                        </span>
+                      </span>
+                      {isExpanded ? (
+                        <ChevronUp className="h-4 w-4 text-[#DFC15E]" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 text-[#DFC15E]" />
+                      )}
+                    </button>
+
+                    {/* EXPANDED SECTION: Slips, Foul Badges & Evidence Photo Strip */}
+                    {isExpanded && (
+                      <div className="mt-4 pt-3.5 border-t border-white/10 space-y-4">
+                        {/* Graphical Team Penalty Badges */}
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-[11px] font-mono-docket uppercase tracking-wider text-[#A6998C]">
+                            <span>CITED FOULS &amp; VIOLATIONS</span>
+                            <span className="text-[#E8B888]">
+                              {allItems.length} ITEM{allItems.length === 1 ? '' : 'S'}
+                            </span>
+                          </div>
+                          {allItems.map((item, i) => {
+                            const meta = getMichiganTeamMetaForType(
+                              item.type,
+                              item.description
+                            );
                             return (
                               <button
+                                key={`${item.slip.id}-${i}`}
                                 type="button"
-                                onClick={() => {
-                                  if (isMe) {
-                                    openProfileModal({ mode: 'my-locker' });
-                                  } else if (memberRecord?.is_claimed) {
-                                    openProfileModal({
-                                      mode: 'login',
-                                      memberId: patron.memberId || undefined,
-                                    });
-                                  } else {
-                                    openProfileModal({
-                                      mode: 'claim',
-                                      memberId: patron.memberId || undefined,
-                                    });
-                                  }
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveSlipModal(item.slip);
                                 }}
-                                className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 min-h-[40px] font-sans text-xs font-bold uppercase transition cursor-pointer touch-manipulation active:scale-95 ${
-                                  isMe
-                                    ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-                                    : memberRecord?.is_claimed
-                                    ? 'border-white/20 bg-black/50 text-[#D6C7B8] hover:border-[#B87333]'
-                                    : 'border-[#DFC15E]/60 bg-[#DFC15E]/15 text-[#DFC15E] hover:bg-[#DFC15E] hover:text-[#121212]'
-                                }`}
+                                className={`w-full flex items-center justify-between gap-2.5 rounded-2xl border bg-gradient-to-r ${meta.bgGradient} ${meta.borderGlow} p-2.5 min-h-[48px] text-left transition hover:scale-[1.02] active:scale-98 touch-manipulation cursor-pointer`}
                               >
-                                {isMe
-                                  ? '✓ YOUR CARD'
-                                  : memberRecord?.is_claimed
-                                  ? '🔒 SIGN IN'
-                                  : '⚡ CLAIM PROFILE'}
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <MichiganTeamEmblem iconType={meta.iconType} size="sm" />
+                                  <div className="min-w-0">
+                                    <span className="block font-sans text-xs font-black uppercase tracking-wider text-[#E8B888] truncate">
+                                      {meta.shortTitle}
+                                    </span>
+                                    <span className="block font-handwriting text-base text-[#F5F2EB] leading-tight truncate">
+                                      “{maskSensitiveInfraction(item.description)}”
+                                    </span>
+                                  </div>
+                                </div>
+                                <span className="shrink-0 rounded-xl bg-black/60 border border-white/15 px-2.5 py-1 font-display-tall text-xl font-black text-[#DFC15E]">
+                                  +{item.points}
+                                </span>
                               </button>
                             );
-                          })()}
+                          })}
                         </div>
-                        <h3 className="mt-2 font-display-tall text-4xl sm:text-5xl font-black uppercase tracking-wider text-[#F5F2EB] leading-none">
-                          {patron.displayName}
-                        </h3>
-                        <p className="font-mono-docket text-xs font-bold text-[#DFC15E] mt-0.5">
-                          {memberRecordTagline(members, patron.memberId, theme.nickname)}
-                        </p>
-                      </div>
 
-                      {/* Jumbotron Digit Box */}
-                      <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-[#B87333]/60 bg-[#0D0B0A]/90 px-4 py-2.5 shadow-inner">
-                        <span className="font-display-tall text-5xl font-black leading-none text-[#E8B888]">
-                          {patron.totalDemerits}
-                        </span>
-                        <span className="text-[9px] font-mono-docket uppercase tracking-widest text-[#D6C7B8]">
-                          DEMERITS
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Visual Copper Moscow Mule Mug Counter */}
-                    <div className="mt-4 flex items-center justify-between rounded-2xl border border-white/10 bg-black/40 px-3.5 py-2.5">
-                      <CopperMugMeter points={patron.totalDemerits} maxPoints={4} />
-                      <div className="text-right font-mono-docket text-[10px] text-[#D6C7B8]">
-                        <div>{patron.slipCount} SLIP{patron.slipCount === 1 ? '' : 'S'}</div>
-                        <div className="text-[#E8B888] font-bold">{patron.offenseCount} FOUL TYPES</div>
-                      </div>
-                    </div>
-
-                    {/* Graphical Team Penalty Badges */}
-                    <div className="mt-4 space-y-2">
-                      {allItems.map((item, i) => {
-                        const meta = getMichiganTeamMetaForType(item.type, item.description);
-                        return (
-                          <button
-                            key={`${item.slip.id}-${i}`}
-                            type="button"
-                            onClick={() => setActiveSlipModal(item.slip)}
-                            className={`w-full flex items-center justify-between gap-2.5 rounded-2xl border bg-gradient-to-r ${meta.bgGradient} ${meta.borderGlow} p-2.5 min-h-[48px] text-left transition hover:scale-[1.02] active:scale-98 touch-manipulation cursor-pointer`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <MichiganTeamEmblem iconType={meta.iconType} size="sm" />
-                              <div className="min-w-0">
-                                <span className="block font-sans text-xs font-black uppercase tracking-wider text-[#E8B888] truncate">
-                                  {meta.shortTitle}
-                                </span>
-                                <span className="block font-handwriting text-base text-[#F5F2EB] leading-tight truncate">
-                                  “{maskSensitiveInfraction(item.description)}”
-                                </span>
-                              </div>
+                        {/* Physical Slip Photo Strip */}
+                        <div className="pt-3 border-t border-white/10">
+                          <div className="flex items-center justify-between text-[11px] font-mono-docket uppercase tracking-wider text-[#A6998C] mb-2">
+                            <span>PHYSICAL SLIP EVIDENCE</span>
+                            <span className="text-[#DFC15E]">TAP TO ENLARGE</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                              {patron.slips.map((slip) => (
+                                <button
+                                  key={slip.id}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveSlipModal(slip);
+                                  }}
+                                  className="group/thumb relative h-12 w-16 min-h-[44px] shrink-0 overflow-hidden rounded-xl border border-[#B87333]/60 bg-black shadow hover:scale-110 active:scale-95 touch-manipulation transition cursor-pointer"
+                                  aria-label={`View ${patron.displayName}'s ${slip.incident_time || ''} slip`}
+                                  title={`View ${patron.displayName}'s ${slip.incident_time || ''} slip`}
+                                >
+                                  <img
+                                    src={slip.image_url || '/slips/20261017_211324.jpg'}
+                                    alt={slip.patronDisplayName || slip.raw_student}
+                                    className="h-full w-full object-cover"
+                                  />
+                                  <span className="absolute bottom-0 inset-x-0 bg-black/75 text-[9px] font-mono-docket text-center text-[#E8B888]">
+                                    {slip.incident_time?.slice(0, 5) || 'SLIP'}
+                                  </span>
+                                </button>
+                              ))}
                             </div>
-                            <span className="shrink-0 rounded-xl bg-black/60 border border-white/15 px-2.5 py-1 font-display-tall text-xl font-black text-[#DFC15E]">
-                              +{item.points}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                            {patron.slips[0] && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveSlipModal(patron.slips[0]);
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-[#B87333]/50 bg-[#B87333]/15 px-3 py-2 min-h-[44px] font-sans font-bold text-xs uppercase tracking-tight text-[#E8B888] hover:bg-[#B87333] hover:text-[#121212] active:scale-95 touch-manipulation transition cursor-pointer shrink-0"
+                              >
+                                <Eye className="h-4 w-4" />
+                                <span>Inspect</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
 
-                  {/* Bottom Physical Slip Photo Strip */}
-                  <div className="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      {patron.slips.map((slip) => (
+                        {/* Bottom Collapse Button */}
                         <button
-                          key={slip.id}
                           type="button"
-                          onClick={() => setActiveSlipModal(slip)}
-                          className="group/thumb relative h-12 w-16 min-h-[44px] overflow-hidden rounded-xl border border-[#B87333]/60 bg-black shadow hover:scale-110 active:scale-95 touch-manipulation transition cursor-pointer"
-                          aria-label={`View ${patron.displayName}'s ${slip.incident_time || ''} slip`}
-                          title={`View ${patron.displayName}'s ${slip.incident_time || ''} slip`}
+                          onClick={() => togglePatronExpanded(patron)}
+                          className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 py-2 min-h-[38px] text-[11px] font-mono-docket uppercase tracking-wider text-[#A6998C] hover:text-[#F5F2EB] transition touch-manipulation cursor-pointer"
                         >
-                          <img
-                            src={slip.image_url || '/slips/20261017_211324.jpg'}
-                            alt={slip.patronDisplayName || slip.raw_student}
-                            className="h-full w-full object-cover"
-                          />
-                          <span className="absolute bottom-0 inset-x-0 bg-black/75 text-[9px] font-mono-docket text-center text-[#E8B888]">
-                            {slip.incident_time?.slice(0, 5) || 'SLIP'}
-                          </span>
+                          <ChevronUp className="h-3.5 w-3.5" />
+                          <span>Collapse Slips &amp; Stats</span>
                         </button>
-                      ))}
-                    </div>
-                    {patron.slips[0] && (
-                      <button
-                        type="button"
-                        onClick={() => setActiveSlipModal(patron.slips[0])}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#B87333]/50 bg-[#B87333]/15 px-3.5 py-2 min-h-[44px] font-sans font-bold text-xs uppercase tracking-tight text-[#E8B888] hover:bg-[#B87333] hover:text-[#121212] active:scale-95 touch-manipulation transition cursor-pointer"
-                      >
-                        <Eye className="h-4 w-4" />
-                        <span>Inspect Slip</span>
-                      </button>
+                      </div>
                     )}
                   </div>
                 </div>
