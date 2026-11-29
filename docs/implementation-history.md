@@ -2,6 +2,17 @@
 
 Chronological log of architectural decisions, database migrations, and infrastructure deployments.
 
+## 2026-11-29 — v1.6.36 Authoritative "Number of Demerits" OCR Count & Natalie Slip Repair
+- **Root Cause & Live D1 Repair (`copper-demerits-db`)**:
+  - Investigated Natalie's `2026-11-29` slip (`727fb4fc-ffd2-4bd3-b903-bd61edd466e9`) which awarded `2` points despite `"Number of Demerits: 1"` on the ticket.
+  - Vision AI had split the two-line handwritten phrase into two `demerit_items` (`"Snitches"` and `"Get Snitches 11/4"`), each clamped to `points: 1`, and `sanitizeExtractedSlips` overwrote `demerit_count` with `sum(points) = 2`.
+  - Repaired the live row in Cloudflare D1 (`demerit_count = 1`, single item `"Snitches Get Snitches 11/4"`).
+- **Authoritative `demerit_count` Enforcement (`cloudflare/worker.js`)**:
+  - Updated `sanitizeExtractedSlips` to treat `s.demerit_count` as authoritative when present (`>= 1`), merging excess split `demerit_items` into a single item when `cleanedItems.length > explicitCount` and balancing points so `sum(demerit_items.points) === explicitCount`.
+  - Updated `extractSlipsFromImageWithAI` prompt to keep multi-line offenses as a single item and treat the `"Number of Demerits:"` line as authoritative.
+
+---
+
 ## 2026-11-14 — v1.6.35 Collapsed-by-Default Summarized Leaderboard & Expandable Slips / Stats
 - **Collapsed-by-Default Summarized Standings (`src/pages/LeaderboardPage.tsx`)**:
   - Implemented user request: *"make the homepage so that all of the leaderboard is collapsed by default, and then you can expand it to show all the slips and extra stats and stuff. That way it makes the leaderboard more summarized."*

@@ -1,6 +1,13 @@
 # Task Tracker — Copper Demerits (`copperdemerits.com`)
 
-## Active Sprint — v1.6.35 (Collapsed-by-Default Summarized Leaderboard & Expandable Slips / Stats)
+## Active Sprint — v1.6.36 (Authoritative "Number of Demerits" OCR Count)
+- [x] Diagnose Natalie's `2026-11-29` 2-point slip in Cloudflare D1 (`727fb4fc-ffd2-4bd3-b903-bd61edd466e9`)
+- [x] Repair Natalie's slip in D1 to `demerit_count = 1` with merged description
+- [x] Update `sanitizeExtractedSlips` and `extractSlipsFromImageWithAI` prompt in `cloudflare/worker.js` so `demerit_count` is authoritative
+- [x] Bump project version to `v1.6.36` across `package.json`, `cloudflare/worker.js`, `src/pages/AboutPage.tsx`, and update docs
+- [x] Pass `npm run lint`, `npm run build`, and deploy Cloudflare Worker
+
+### v1.6.35 (Collapsed-by-Default Summarized Leaderboard & Expandable Slips / Stats)
 - [x] Refactor `src/pages/LeaderboardPage.tsx` so all patron cards default to collapsed state (`expandedPatrons` state)
 - [x] Build summarized card layout displaying sports podium rank, patron name, tagline, glowing demerit count, Copper Mule Mug meter, and quick summary metrics
 - [x] Add interactive per-card expand/collapse toggles (`Show X Slips & Foul Details ▾` / `Hide Slips & Extra Stats ▴`)

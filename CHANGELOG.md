@@ -2,6 +2,16 @@
 
 All notable changes to the **Copper Athletic Club — Ring of Honor** web application are documented in this file.
 
+## [1.6.36] - 2026-11-29
+
+### Fixed — Authoritative "Number of Demerits" OCR Count
+- **Authoritative `demerit_count` Reconciliation (`cloudflare/worker.js`)**:
+  - Root Cause: When a single handwritten offense wrapped across two lines on a 1-demerit slip (e.g., `"Snitches"` / `"Get Snitches 11/4"` for Natalie), Vision AI occasionally split it into two `demerit_items`, and `sanitizeExtractedSlips` enforced `points >= 1` per item and overwrote `demerit_count` with the sum (`2`), ignoring the `"1"` written on the `"Number of Demerits:"` line.
+  - Updated `sanitizeExtractedSlips` so `demerit_count` from the slip is authoritative: if `cleanedItems.length > explicitCount`, split trailing items are merged into a single offense description so `demerit_items` always sums to `explicitCount`.
+  - Updated the `extractSlipsFromImageWithAI` prompt to instruct Vision AI to keep multi-line phrases as a single item and treat `demerit_count` as authoritative.
+- **Live Data Repair (`copper-demerits-db`)**:
+  - Corrected Natalie's `2026-11-29` slip (`727fb4fc-ffd2-4bd3-b903-bd61edd466e9`) in Cloudflare D1 to `demerit_count = 1` with combined description `"Snitches Get Snitches 11/4"`.
+
 ## [1.6.35] - 2026-11-14
 
 ### Added & Enhanced — Collapsed-by-Default Summarized Leaderboard & Expandable Slips / Stats
