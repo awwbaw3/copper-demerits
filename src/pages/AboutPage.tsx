@@ -33,9 +33,20 @@ interface ChangelogEntry {
 
 const USER_CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.6.36',
+    date: 'November 29, 2026',
+    badge: 'LATEST RELEASE',
+    title: 'Authoritative "Number of Demerits" OCR Count',
+    summary:
+      'Updated the AI slip scanner to treat the handwritten "Number of Demerits" line as the authoritative point total, preventing multi-line offense descriptions from inflating a 1-demerit slip into 2+ points.',
+    highlights: [
+      'Authoritative Demerit Count: When the physical slip specifies a number of demerits, the scanner now preserves that exact point total even if a single offense wraps across multiple handwritten lines.',
+      'Smart Multi-Line Merging: Split offense lines that exceed the written demerit count are automatically combined into a single clean citation description.',
+    ],
+  },
+  {
     version: 'v1.6.35',
     date: 'November 14, 2026',
-    badge: 'LATEST RELEASE',
     title: 'Collapsed-by-Default Summarized Leaderboard & Expandable Slips / Stats',
     summary:
       'Summarized the homepage Ring of Honor leaderboard cards by default so patrons can quickly scan the entire standings at a glance, with intuitive per-card and master Expand/Collapse controls to reveal all physical slips, itemized foul badges, and extra stats.',

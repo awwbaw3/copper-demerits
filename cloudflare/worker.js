@@ -1,5 +1,5 @@
 /**
- * Copper Demerits (`copperdemerits.com`) — Cloudflare Worker + D1 + R2 + Workers AI Backend (v1.6.35)
+ * Copper Demerits (`copperdemerits.com`) — Cloudflare Worker + D1 + R2 + Workers AI Backend (v1.6.36)
  * - Database: Cloudflare D1 (`DB` binding -> `copper-demerits-db`)
  * - Object Storage: Cloudflare R2 (`SLIPS_BUCKET` binding -> `copper-demerits-slips`)
  * - AI Moderation: Cloudflare Workers AI (`AI` binding) + Optional `GEMINI_API_KEY` (Gemini 2.5 Flash)
@@ -479,12 +479,52 @@ function sanitizeExtractedSlips(rawSlips, fallbackDate, fallbackTime, latestTime
       };
     });
 
-    const explicitCount = Number(s.demerit_count || s.points);
-    const sumPoints = cleanedItems.reduce((acc, it) => acc + it.points, 0);
-    if (explicitCount > sumPoints && cleanedItems.length === 1) {
-      cleanedItems[0].points = explicitCount;
+    // The "Number of Demerits:" field on the slip (demerit_count) is authoritative.
+    // If Vision AI split a single multi-line offense into multiple items (e.g. 2 lines for a 1-demerit slip),
+    // merge the extra items so item count never exceeds explicitCount and points always sum to explicitCount.
+    const rawExplicit = Number(s.demerit_count ?? s.points);
+    const hasExplicitCount = Number.isFinite(rawExplicit) && rawExplicit >= 1;
+    const explicitCount = hasExplicitCount ? Math.round(rawExplicit) : 0;
+
+    if (hasExplicitCount && cleanedItems.length > explicitCount) {
+      const keepCount = explicitCount;
+      const head = cleanedItems.slice(0, keepCount - 1);
+      const tail = cleanedItems.slice(keepCount - 1);
+      const mergedDesc = tail
+        .map((it) => it.description)
+        .filter(Boolean)
+        .join(' ');
+      const mergedItem = {
+        type: inferDemeritCategory(mergedDesc, tail[0]?.type),
+        description: mergedDesc || tail[0]?.description || 'Bar Citation',
+        points: 1,
+      };
+      cleanedItems.length = 0;
+      cleanedItems.push(...head, mergedItem);
+      for (const item of cleanedItems) {
+        item.points = 1;
+      }
+    } else if (hasExplicitCount) {
+      const sumPoints = cleanedItems.reduce((acc, it) => acc + it.points, 0);
+      if (explicitCount > sumPoints && cleanedItems.length > 0) {
+        cleanedItems[0].points += explicitCount - sumPoints;
+      } else if (explicitCount < sumPoints && cleanedItems.length > 0) {
+        // Reduce points down to explicitCount while keeping each item >= 1
+        let excess = sumPoints - explicitCount;
+        for (let i = cleanedItems.length - 1; i >= 0 && excess > 0; i--) {
+          const reducible = cleanedItems[i].points - 1;
+          if (reducible > 0) {
+            const take = Math.min(reducible, excess);
+            cleanedItems[i].points -= take;
+            excess -= take;
+          }
+        }
+      }
     }
-    const finalCount = cleanedItems.reduce((acc, it) => acc + it.points, 0);
+
+    const finalCount = hasExplicitCount
+      ? explicitCount
+      : cleanedItems.reduce((acc, it) => acc + it.points, 0);
 
     let cropBox = null;
     if (s.crop_box && typeof s.crop_box === 'object') {
@@ -639,13 +679,15 @@ ${rosterHint}
 - "incident_date": Handwritten date on the "Date(s):" line formatted as YYYY-MM-DD (if year is 26 or missing, use 2026; if blank use "${fallbackDate}"). Note that "11/1/26" is November 1, 2026 ("2026-11-01") — do NOT misread the slash "/" as a digit ("11/12", "11/14", or "11/26").
 - "incident_time": Handwritten time on the "Time:" line in 24-hour HH:MM format ONLY if a time is actually written on the "Time:" line (e.g. "9:09" or "9:09 PM" -> "21:09", "6:27" -> "18:27"). CRITICAL: If the "Time:" line on the physical slip is blank/empty, return "" (empty string) — NEVER guess or invent "21:00" or "20:00"!
 - "location_area": Handwritten room on the "Room:" line (e.g. "Copper A.C.", "Copper Bar", "Copper")
-- "demerit_count": Total integer number of demerits written on the "Demerits:" line (e.g. "1", "2", "3", "1 - so far" -> 1)
+- "demerit_count": Total integer number of demerits written on the "Number of Demerits:" / "Demerits:" line (e.g. "1", "2", "3", "1 - so far" -> 1). THIS NUMBER IS AUTHORITATIVE.
 - "raw_signature": Handwritten signature on the "Teacher:" / bottom signature line (e.g. "The Boss - AKA Sarah", "The Boss Lady", "YOUR BOSS!", or if it's Sarah's cursive signature write "Sarah (Cursive Signature)")
-- "demerit_items": Array of each handwritten offense/reason listed on the slip. Each item must have:
-  - "description": Exact handwritten offense text (e.g. "Too many seat moves", "Tried to order Gin and Diet Coke", "The headband", "Back talk, insubordinate", "No call / no show to see the Red Wings", "Pulling a Deb Jarvis", "Giving the finger to the bartender / flipping off the bartender", "Flying chair", "Sass-ing the Boss Lady").
-    * Note on cursive reading: Read cursive accurately (e.g. "Deb Jarvis", NOT "Deb Taco"; "Sass-ing the Boss Lady", NOT "Sass - Uns two"; "chicken wings", NOT "check-in").
-  - "type": One of ["Attendance / No-Show", "Insubordination / Defiance", "Bar Etiquette / Seating", "Drink Crime / Order Foul", "Attire / Headgear Foul", "Sports / Fantasy Foul", "Party Foul / Conduct"]
-  - "points": Integer points for this offense so the items sum to "demerit_count"
+- "demerit_items": Array of distinct offenses listed on the slip.
+  * IMPORTANT: If a single offense or joke is wrapped across multiple handwritten lines (e.g. "Snitches" on line 1 and "Get Stitches" on line 2), combine them into ONE item rather than splitting one phrase into multiple items! When "demerit_count" is 1, there should normally be only 1 item in "demerit_items" with "points": 1.
+  * Each item must have:
+    - "description": Exact handwritten offense text (e.g. "Too many seat moves", "Tried to order Gin and Diet Coke", "The headband", "Back talk, insubordinate", "No call / no show to see the Red Wings", "Pulling a Deb Jarvis", "Giving the finger to the bartender / flipping off the bartender", "Flying chair", "Sass-ing the Boss Lady").
+      * Note on cursive reading: Read cursive accurately (e.g. "Deb Jarvis", NOT "Deb Taco"; "Sass-ing the Boss Lady", NOT "Sass - Uns two"; "chicken wings", NOT "check-in").
+    - "type": One of ["Attendance / No-Show", "Insubordination / Defiance", "Bar Etiquette / Seating", "Drink Crime / Order Foul", "Attire / Headgear Foul", "Sports / Fantasy Foul", "Party Foul / Conduct"]
+    - "points": Integer points (>= 1) for this offense so the items sum to "demerit_count"
 
 - "rotation_needed": integer degrees clockwise (0, 90, 180, 270) needed to make the slip upright so handwriting reads from left-to-right, top-to-bottom. If already upright, 0; if sideways to the right, 270; if sideways to the left, 90; if upside-down, 180.
 - "crop_box": tight normalized bounding box (0.0 to 1.0) around THIS specific individual paper slip in the photo: {"x_min": ..., "y_min": ..., "x_max": ..., "y_max": ...}.
